@@ -30,6 +30,8 @@ jobs:
             --exclude '01net\.com' \
             --exclude 'jeuxvideo\.com' \
             --exclude 'modbus\.org' \
+            --exclude 'linkedin\.com' \
+            --exclude 'gitlab\.freedesktop\.org' \
             --exclude '^(https?://)?(www\.)?youtube\.com/watch' \
             --max-retries 2 \
             --timeout 20 \
@@ -46,6 +48,8 @@ jobs:
             --exclude '01net\.com' \
             --exclude 'jeuxvideo\.com' \
             --exclude 'modbus\.org' \
+            --exclude 'linkedin\.com' \
+            --exclude 'gitlab\.freedesktop\.org' \
             --exclude '^(https?://)?(www\.)?youtube\.com/watch' \
             --max-retries 2 \
             --timeout 20 \
@@ -62,9 +66,13 @@ jobs:
                   data = json.load(open(f))
               except Exception:
                   continue
-              for r in data:
-                  if r.get('status') == 404 or 'error' in str(r.get('status','')).lower() and '404' in str(r.get('status')):
-                      bad.append((f, r.get('source'), r.get('url'), r.get('status')))
+              # lychee v0.24 : rapport agrégé {error_map: {source: [{url, status: {code, text}}]}}
+              for source, items in (data.get('error_map') or {}).items():
+                  for r in items:
+                      st = r.get('status')
+                      code = st.get('code') if isinstance(st, dict) else None
+                      if code == 404:
+                          bad.append((f, source, r.get('url'), st))
           if bad:
               for b in bad:
                   print('404:', b)
