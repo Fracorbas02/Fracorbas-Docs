@@ -1,5 +1,5 @@
 ---
-slug: CVE-2026-73570-Zimbra-injection-commande  
+slug: CVE-2026-73570-Zimbra-injection-commande
 title: "CVE-2026-73570 : quand Zimbra exécute vos mails rejetés"  
 authors: [bastien]  
 tags: [securite, informatique, system]  

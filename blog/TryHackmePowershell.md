@@ -1,5 +1,5 @@
 ---
-slug: powershell-introduction  
+slug: powershell-introduction
 title: "TryHackMe - Windows Powershell"  
 authors: [bastien]  
 tags: [informatique, Windows, cybersecurite, tools]  

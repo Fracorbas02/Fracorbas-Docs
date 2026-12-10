@@ -1,5 +1,5 @@
 ---
-slug: maitriser-find-recherche-fichiers  
+slug: maitriser-find-recherche-fichiers
 title: "find : au-delà de la recherche de fichiers, le couteau suisse du filesystem"  
 authors: [bastien]  
 tags: [Linux, tools, system]  

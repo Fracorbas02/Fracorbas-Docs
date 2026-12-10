@@ -1,5 +1,5 @@
 ---
-slug: migration-deploy-vps-ovh-rsync  
+slug: migration-deploy-vps-ovh-rsync
 title: "Bastodoc migre sur mon VPS : rsync, rrsync et les pièges du cloud-init"  
 authors: [bastien]  
 tags: [ci-cd, github-actions, rsync, devops, Linux]  
