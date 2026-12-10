@@ -872,7 +872,7 @@ A une prochaine fois !
 
 **Ressources utiles** :
 - [Documentation officielle `go-passbolt-cli`](https://github.com/passbolt/go-passbolt-cli)
-- [Passbolt Self-Hosted](https://www.passbolt.com/self-hosting)
+- [Passbolt Self-Hosted — Hosting Guide](https://www.passbolt.com/docs/hosting/)
 - [Systemd Timers (Arch Wiki)](https://wiki.archlinux.org/title/Systemd/Timers)
 - [`rrsync` upstream script](https://github.com/RsyncProject/rsync/blob/master/support/rrsync)
 - [Nginx Proxy Manager](https://nginxproxymanager.com/)
