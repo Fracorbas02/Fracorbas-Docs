@@ -235,7 +235,7 @@ Le bug n'est pas isolé. Plusieurs utilisateurs sur les forums Arch Linux, Reddi
 - [Arch Linux BBS — RX 9070XT eGPU reset and system freeze](https://bbs.archlinux.org/viewtopic.php?id=311037)
 - [Arch Linux BBS — AMD eGPU over Thunderbolt: crashing like there's no tomorrow](https://bbs.archlinux.org/viewtopic.php?id=311769) — un utilisateur avec une RX 9060 XT, TB4, qui a passé une semaine complète de debug, testé deux cartes différentes (PowerColor puis ASUS), même crash. Un Intel Arc B580 dans le même setup ne crash pas.
 - [GitHub ublue-os/bazzite#4164](https://github.com/ublue-os/bazzite/issues/4164) — RX 9070 XT, SMU mismatch, system hang total
-- [GitHub ROCm/ROCm#6155](https://github.com/ROCm/ROCm/issues/6155) — mismatch firmware persiste avec noyaux récents
+- [GitHub ROCm/legacy-rocm-build#6155](https://github.com/ROCm/legacy-rocm-build/issues/6155) — mismatch firmware persiste avec noyaux récents (issue transférée/archivée, le repo ROCm original renvoie 404)
 
 Le thread Arch Linux le plus complet ([#311769](https://bbs.archlinux.org/viewtopic.php?id=311769)) montre un utilisateur qui a testé tout ce qu'on a testé : DDU, power profiles, ReBAR on/off, bypass du dock, deux cartes différentes. Aucun fix trouvé. L'Intel Arc B580 dans le même dock marche parfaitement. La conclusion est claire : c'est le driver amdgpu + RDNA 4, pas le matériel.
 
