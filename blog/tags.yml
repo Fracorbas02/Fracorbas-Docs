@@ -93,3 +93,23 @@ eGPU:
   label: eGPU
   permalink: /egpu
   description: tous les articles sur les boîtiers de cartes graphiques externes (eGPU) et leur utilisation
+
+hardware:
+  label: hardware
+  permalink: /hardware
+  description: tous les articles qui parlent de matériel informatique, périphériques et composants
+
+reverse-engineering:
+  label: reverse-engineering
+  permalink: /reverse-engineering
+  description: articles sur le reverse engineering de protocoles et de firmwares
+
+SteelSeries:
+  label: SteelSeries
+  permalink: /steelseries
+  description: articles sur les périphériques SteelSeries (casques, souris, claviers)
+
+USB:
+  label: USB
+  permalink: /usb
+  description: articles sur le bus USB, les protocoles HID et l'USB audio

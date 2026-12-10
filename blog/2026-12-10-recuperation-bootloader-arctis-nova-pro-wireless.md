@@ -3,31 +3,32 @@ slug: recuperation-bootloader-arctis-nova-pro-wireless
 title: "Base Arctis Nova Pro Wireless bloquée en bootloader : la récupérer à 100 % sous Linux"
 description: "Ma base SteelSeries est restée coincée en mode bootloader (1038:12e7) après une mise à jour firmware interrompue. Récit complet de la récupération sous Linux avec arctis-omni-linux : diagnostic, protocole USB/HID reverse-engineered, capture usbmon analysée bloc par bloc (349 blocs, 0 erreur), et pilotage du casque sans SteelSeries GG."
 authors: [bastien]
-tags: [Linux, hardware, reverse-engineering, SteelSeries, USB, open-source]
+tags: [Linux, hardware, reverse-engineering, SteelSeries, USB, open-source, gaming]
 date: 2026-12-10
 last_update:
   date: 2026-12-10
   author: bastien
 ---
 
-Y'a un petit moment déjà, la base de mon casque Steelseries Arctis nova pro (wireless) a décidé de planter... Cette dernière affichait constamment *firmware update available*. Vu que l'app Steelseris GG n'existe pas sous Linux, j'installe une VM windows, après tout ça va fonctionner nan ? Spoiler : non. Réponse courte : avec ce casque là **tout** est possible sous Linux (comme très souvent d'ailleur), avec un outil communautaire, et en bonus j'ai capturé tout le trafic USB pendant l'opération pour documenter le protocole. Voici le récit complet, reproductible étape par étape.
+Il y a un petit moment déjà, la base de mon casque SteelSeries Arctis Nova Pro (wireless) a décidé de planter... Cette dernière affichait constamment *firmware update available*. Vu que l'app SteelSeries GG n'existe pas sous Linux, j'installe une VM Windows, après tout ça va fonctionner nan ? Spoiler : non. Réponse courte : avec ce casque-là **tout** est possible sous Linux (comme très souvent d'ailleurs), avec un outil communautaire, et en bonus j'ai capturé tout le trafic USB pendant l'opération pour documenter le protocole. Voici le récit complet, reproductible étape par étape.
 
 <!-- truncate -->
 
 :::warning
 Cet article décrit la **réparation de mon propre matériel** : reflasher le firmware d'une base station que je possède, restée en mode bootloader après une mise à jour interrompue. C'est du dépannage défensif, pas un outil offensif. Ne flashez jamais un périphérique qui ne vous appartient pas, et ne débranchez **jamais** un appareil pendant un flash de firmware.
-*vérifiez aussi que votre matériel n'est pas sous garantie*
+
+**Vérifiez aussi que votre matériel n'est pas encore sous garantie légale** : un refus de garantie commerciale du fabricant (RMA) ne clôt rien — la garantie légale de 2 ans (CH art. 197 ss CO, FR art. L217-3 C. conso.) pèse sur le **vendeur**, qui doit remplacer ou reprendre le produit défectueux.
 :::
 
 ## Le symptôme : "firmware update available" en boucle
 
-Ce message pour moi s'est affiché lorsque j'ai allumé mon postge un beau matin. La base ne redémarrait plus normalement et restait bloqué sur le message d'update. `dmesg` montrait une nouvelle énumération USB, et `lsusb` affichait :
+Ce message pour moi s'est affiché lorsque j'ai allumé mon poste un beau matin. La base ne redémarrait plus normalement et restait bloqué sur le message d'update. `dmesg` montrait une nouvelle énumération USB, et `lsusb` affichait :
 
 ```text
 Bus 001 Device 011: ID 1038:12e7 SteelSeries ApS SteelSeries Bootloader
 ```
 
-Le PID `0x12E7` est le **PID bootloader** de la base : en fonctionnement normal, cette même base s'énumère en `1038:12E5` "Arctis Nova Pro Wireless". En mode bootloader, le périphérique se réduit à **une seule interface HID** avec **deux endpoints interrupt de 64 octets** (IN/OUT) — plus de classe audio, plus rien. Résultat : plus de carte son, plus de casque utilisable, et GG ne sait pas gérer ça. Cerise sur le gâteau, un support steelseries qui m'a fait croire que mon casque était encore sous garantie.... BREF.
+Le PID `0x12E7` est le **PID bootloader** de la base : en fonctionnement normal, cette même base s'énumère en `1038:12E5` "Arctis Nova Pro Wireless". En mode bootloader, le périphérique se réduit à **une seule interface HID** avec **deux endpoints interrupt de 64 octets** (IN/OUT) — plus de classe audio, plus rien. Résultat : plus de carte son, plus de casque utilisable, et GG ne sait pas gérer ça. Cerise sur le gâteau, un support SteelSeries qui m'a fait croire que mon casque était encore sous garantie commerciale (dossier ouvert, puis refus de RMA).... Bref.
 
 GG arrive parfaitement à détecter le périphérique et me dire qu'une mise à jour est dispo, mais cliquer sur ce bouton ne change rien.
 
@@ -65,6 +66,10 @@ Le VID de SteelSeries ApS est `0x1038`. Chaque périphérique a une paire PID ap
 | Nova Pro wired, GameDAC PC / Xbox | `0x12CB`, `0x12CD` | `0x12CC` |
 | Nova Pro Omni | `0x2290` | — |
 
+:::note
+Attention au PID `0x12CD` : selon les outils communautaires, il peut désigner le GameDAC wired Xbox **ou** la base station Wireless (steelclock-go le classe base station, arctis-omni-linux et arctis-sound-manager le classent GameDAC). Faites confiance à votre propre `lsusb -d 1038:` pour identifier le périphérique.
+:::
+
 ### Pourquoi fwupd/LVFS ne vous sauvera pas
 
 Mon premier réflexe a été de chercher sur [LVFS](https://lvfs.readthedocs.io/) (Linux Vendor Firmware Service), la plateforme de [fwupd](https://fwupd.org/). Mauvaise piste pour ce modèle :
@@ -89,7 +94,7 @@ Bref : sous Linux, sans GG, il fallait soit une VM Windows (solution de repli of
 
 ## La procédure, pas à pas (reproductible)
 
-Voici exactement ce que j'ai fait le aujourd'hui, dans l'ordre.
+Voici exactement ce que j'ai fait aujourd'hui, dans l'ordre.
 
 ### 1. Prérequis : règle udev et 7zip
 
@@ -102,7 +107,7 @@ sudo install -Dm644 udev/70-arctis-nova-pro-omni.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger --action=change --subsystem-match=hidraw
 
 # 7zip sert à extraire le firmware embarqué dans l'installateur GG
-sudo apt install p7zip-full        # ou: pacman -S p7zip
+sudo pacman -S p7zip-full 2>/dev/null || sudo pacman -S p7zip   # sur Debian/Ubuntu : sudo apt install p7zip-full
 ```
 
 La règle [`udev/70-arctis-nova-pro-omni.rules`](https://github.com/LDCanetti/arctis-omni-linux/blob/v0.4.0/udev/70-arctis-nova-pro-omni.rules) pose `TAG+="uaccess"` sur tous les hidraw `1038:*` connus, bootloaders compris (ligne 11 pour `12e7`). Sans elle, le script vous dira d'installer la règle et de rebrancher.
@@ -142,7 +147,7 @@ Avant de lancer le flash, dans un terminal root, j'ai enregistré tout le trafic
 
 ```bash
 sudo modprobe usbmon
-sudo sh -c 'cat /sys/kernel/debug/usb/usbmon/1u > capture-bootloader.txt' &
+sudo sh -c 'cat /sys/kernel/debug/usb/usbmon/1u > capture-bootloader.txt && chown $SUDO_USER capture-bootloader.txt' &
 # … lancer le flash (étape 4), puis Ctrl-C quand la base a réénumééré
 ```
 
@@ -175,11 +180,11 @@ pactl list sinks short | grep -i steelseries
 # alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless-00.analog-stereo
 ```
 
-Autrement, vous verrez directement s'afficher sur votre base "flashing firmware" puis enfin l'écran habituel des contrôles de son est de retour !
+Autrement, vous verrez directement s'afficher sur votre base « flashing firmware », puis l'écran habituel des contrôles de son est de retour !
 
 ## Ce qui s'est réellement passé sur le bus USB
 
-J'ai ensuite laissé mistral analyser la capture usbmon ligne par ligne (script Python stdlib uniquement) : `commands.csv` (416 événements de commandes/réponses) et `stats.json` (compteurs agrégés). Voici les résultats.
+J'ai ensuite laissé Mistral analyser la capture usbmon ligne par ligne (script Python stdlib uniquement) : `commands.csv` (416 événements de commandes/réponses) et `stats.json` (compteurs agrégés). Voici les résultats.
 
 ### Déroulement temporel
 
@@ -196,7 +201,7 @@ J'ai ensuite laissé mistral analyser la capture usbmon ligne par ligne (script 
 
 **Durée totale du flash : 1,706 s** (1 705,861 ms entre le premier bloc `06 A1` et le `06 BB`, soit ~205 blocs/s), 0 erreur, puis ~0,9 s entre le `06 BB` et la réénumération en `1038:12e5`.
 
-Ducoup vous n'aurez pas de vidéo ou de photo, je n'ai même pas eu le temps de sortir le téléphone que tout était déjà fini... Un peu trop rapide pour le temps que ça a été de chercher tout ce beau monde.
+Du coup vous n'aurez pas de vidéo ou de photo, je n'ai même pas eu le temps de sortir le téléphone que tout était déjà fini... Trop rapide au goût du temps passé à chercher tout ce beau monde.
 
 ### Extrait de `commands.csv`
 
@@ -217,7 +222,7 @@ Ducoup vous n'aurez pas de vidéo ou de photo, je n'ai même pas eu le temps de 
 Tout ce qui précède correspond à un protocole propriétaire cohérent, documenté dans les sources primaires. Résumé.
 
 
-### Flash du MCU de la base (le bootloader) — ce qui a eu lieu le 10/12
+### Flash du MCU de la base (le bootloader) — ce qui a eu lieu le 10/12/2026
 
 ```mermaid
 sequenceDiagram
@@ -242,8 +247,7 @@ packet
 16-47: "addr (BE32)"
 48-63: "len (BE16)"
 64-95: "crc32 (BE32)"
-96-127: "data (≤ 1012 B)"
-128-159: "etc.."
+96-8191: "data (≤ 1012 B)"
 ```
 
 - Entrée provoquée depuis le mode app : `06 EB` pour la base, `07 2C EF` pour le casque ([`bin/arctis-omni:238, 240`](https://github.com/LDCanetti/arctis-omni-linux/blob/v0.4.0/bin/arctis-omni#L238)) ; le périphérique réénumère alors avec le PID bootloader.
@@ -288,13 +292,13 @@ lsusb | grep -i steelseries
 
 aplay -l | grep -i wireless
 # card 3: Wireless [Arctis Nova Pro Wireless], device 0: USB Audio
-#   SousDEVICE 0: subdevice #0 …
+#   Subdevice 0: subdevice #0 …
 
 pactl list sinks short | grep -i steelseries
 # alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless-00.analog-stereo
 ```
 
-La base est de retour en `1038:12e5`, la carte son USB-Audio `card3 [Wireless]` est réapparue, et PipeWire/PipeWire-PulseAudio expose le sink `alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless-00.analog-stereo`. La requête de versions `06 10` envoyée juste après le flash (capture, lignes 15148/15154) confirme que le firmware neuf tourne : **DSP 0.3.82, MCU 1.29.27**.
+La base est de retour en `1038:12e5`, la carte son USB-Audio `card3 [Wireless]` est réapparue, et PipeWire/pipewire-pulse expose le sink `alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless-00.analog-stereo`. La requête de versions `06 10` envoyée juste après le flash (capture, lignes 15148/15154) confirme que le firmware neuf tourne : **DSP 0.3.82, MCU 1.29.27**.
 
 Pour le piloter ensuite, plus besoin de GG :
 
@@ -302,7 +306,7 @@ Pour le piloter ensuite, plus besoin de GG :
 - **[arctis-omni-linux](https://github.com/LDCanetti/arctis-omni-linux)** : CLI + plasmoid KDE. Commandes du mode normal (report `0x06`, paquets 64 B) : `06 10` versions, `06 20` bloc de réglages, `06 B0` statut (batterie, charge, mode bruit, mute), `06 BD <0/1/2>` mode bruit off/transparence/ANC, `06 B9 <1-10>` transparence, `06 37 <1-10>` volume micro, `06 39 <0-3>` sidetone, `06 49 <0/1>` ChatMix logiciel ; le dial physique remonte en événement `07 45 <game> <chat>` ([README.md:160-185](https://github.com/LDCanetti/arctis-omni-linux/blob/v0.4.0/README.md#L160)).
 - **[Linux-Arctis-Manager](https://github.com/elegos/Linux-Arctis-Manager)** (elegos) si vous préférez une approche D-Bus/DSL déclarative.
 
-## petits récap
+## Petit récap
 
 1. **Ne jamais débrancher pendant un flash.** C'est probablement ce qui m'a mis dans cette situation : la base reste en bootloader `1038:12e7` avec un firmware derrière corrompu. La bonne nouvelle : c'est *récupérable* (c'est le sujet de cet article après tout), et l'outil communautaire ignore Ctrl-C pendant l'écriture pour éviter d'aggraver les choses.
 2. **La règle des 5 s est votre premier diagnostic.** Bootloader qui quitte tout seul après ~5 s = firmware intact, il passait juste. Bootloader qui reste = update interrompue  / corrompue, il faut reflasher. ([`stuck_bootloader()`, `bin/arctis-omni:1460-1477`](https://github.com/LDCanetti/arctis-omni-linux/blob/v0.4.0/bin/arctis-omni#L1460) attend 6 s avant de conclure.)
@@ -329,4 +333,4 @@ Pour le piloter ensuite, plus besoin de GG :
 
 *Article rédigé le 10 décembre 2026, à partir de la capture usbmon de la récupération (32 944 lignes, bus 1) et de l'analyse bloc par bloc qui l'accompagne. Contenu défensif : réparation de mon propre matériel.*
 
-*Cet article a été en partie écrit avec l'aide de l'IA. il était tard et j'étais fatigué mais heureux d'avoir enfin un casque fonctionnel.*
+*Cet article a été en partie écrit avec l'aide de l'IA. Il était tard et j'étais fatigué mais heureux d'avoir enfin un casque fonctionnel.*
