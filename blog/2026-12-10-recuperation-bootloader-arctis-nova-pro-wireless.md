@@ -247,7 +247,7 @@ packet
 16-47: "addr (BE32)"
 48-63: "len (BE16)"
 64-95: "crc32 (BE32)"
-96-8191: "data (≤ 1012 B)"
+96-127: "data (≤ 1012 B au total — le bloc s'étend jusqu'à 8191o)"
 ```
 
 - Entrée provoquée depuis le mode app : `06 EB` pour la base, `07 2C EF` pour le casque ([`bin/arctis-omni:238, 240`](https://github.com/LDCanetti/arctis-omni-linux/blob/v0.4.0/bin/arctis-omni#L238)) ; le périphérique réénumère alors avec le PID bootloader.
