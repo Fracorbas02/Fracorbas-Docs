@@ -1,0 +1,78 @@
+name: Link check (lychee)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lychee:
+    name: Check links (lychee)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lychee
+        run: |
+          curl -sSL https://github.com/lycheeverse/lychee/releases/latest/download/lychee-x86_64-unknown-linux-gnu.tar.gz -o lychee.tgz
+          tar xzf lychee.tgz
+          sudo install lychee /usr/local/bin/lychee
+          lychee --version
+      - name: Run lychee on sources (markdown + built site)
+        run: |
+          # Sources : attrape les liens internes cassés (slugs) avant build
+          lychee \
+            --accept 200,403,400,429,204 \
+            --exclude 'steelseries\.com' \
+            --exclude 'stackoverflow\.com' \
+            --exclude 'unix\.stackexchange\.com' \
+            --exclude '01net\.com' \
+            --exclude 'jeuxvideo\.com' \
+            --exclude 'modbus\.org' \
+            --exclude '^(https?://)?(www\.)?youtube\.com/watch' \
+            --max-retries 2 \
+            --timeout 20s \
+            "blog/**/*.md" "blog/**/*.mdx" "docs/**/*.md" "src/**/*.md" "src/**/*.js" "README.md" \
+            --format json --output lychee-sources.json || true
+          # Site buildé : attrape les hrefs générés (404 internes Docusaurus)
+          npm ci
+          npm run build
+          lychee \
+            --accept 200,403,400,429,204 \
+            --exclude 'steelseries\.com' \
+            --exclude 'stackoverflow\.com' \
+            --exclude 'unix\.stackexchange\.com' \
+            --exclude '01net\.com' \
+            --exclude 'jeuxvideo\.com' \
+            --exclude 'modbus\.org' \
+            --exclude '^(https?://)?(www\.)?youtube\.com/watch' \
+            --max-retries 2 \
+            --timeout 20s \
+            --base build \
+            "build/**/*.html" \
+            --format json --output lychee-build.json || true
+      - name: Fail on real 404s
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          bad = []
+          for f in ('lychee-sources.json', 'lychee-build.json'):
+              try:
+                  data = json.load(open(f))
+              except Exception:
+                  continue
+              for r in data:
+                  if r.get('status') == 404 or 'error' in str(r.get('status','')).lower() and '404' in str(r.get('status')):
+                      bad.append((f, r.get('source'), r.get('url'), r.get('status')))
+          if bad:
+              for b in bad:
+                  print('404:', b)
+              sys.exit(1)
+          print('No 404 found. OK')
+          EOF
+      - name: Upload lychee reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lychee-reports
+          path: lychee-*.json
