@@ -27,6 +27,28 @@ Erreurs : `{ "error": "<code>", "message": "..." }` avec les codes `unauthorized
 
 ## SSE
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Navigateur
+    participant S as server.js
+    participant V as vibe CLI
+    B->>S: GET /api/sessions/:id/stream
+    S-->>B: event: hello {sessionId}
+    loop heartbeat toutes les 25 s
+        S-->>B: : ping
+    end
+    B->>S: POST /api/sessions/:id/messages {text}
+    S-->>B: 202 {runId}
+    S->>V: spawn vibe (args tableau) --output streaming
+    loop chaque ligne NDJSON de stdout
+        V-->>S: entry JSON
+        S-->>B: event: entry (entry JSON)
+        S->>S: persiste dans data/sessions.json
+    end
+    S-->>B: event: status {runId, state: done|error|stopped}
+```
+
 `GET /api/sessions/:id/stream` et `GET /api/teams/:id/stream` : `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`.
 
 Événements sessions : `hello` (`{sessionId}`), `entry` (entry NDJSON brute de vibe), `status` (`{runId, state:"running"|"done"|"error"|"stopped", exitCode?}`), `error` ; heartbeat `: ping` toutes les 25 s. Le reverse proxy doit désactiver le buffering sur ces routes.

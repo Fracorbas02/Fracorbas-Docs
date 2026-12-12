@@ -24,6 +24,17 @@ Troisième zone sensible : **`data/tools.json`** (v4, 0600) contient les défini
 
 ## Règles de déploiement (résumé de DEPLOY.md)
 
+```mermaid
+flowchart LR
+    INET["Internet"] -->|"443/tcp TLS uniquement"| PROXY2["Caddy / nginx<br/>reverse proxy"]
+    FW["Pare-feu ufw<br/>22/tcp + 443/tcp<br/>8787 JAMAIS ouvert"] -.-> PROXY2
+    PROXY2 -->|"127.0.0.1:8787"| SVC["vibecodeweb.service<br/>utilisateur dédié nologin<br/>systemd sandboxé"]
+    SVC --> DATA[("/var/lib/vibecodeweb<br/>data/ en 0700")]
+    SVC --> VIBEC[("~/.vibe<br/>config, MCP, agents")]
+    SVC -->|"egress 443"| MISTRAL2["api.mistral.ai<br/>Bearer clé dédiée"]
+    ALT["Sans port ouvert :<br/>tunnel SSH -N -L 8787:127.0.0.1:8787<br/>ou VPN/WireGuard"] -.-> PROXY2
+```
+
 - Bind **`127.0.0.1:8787` par défaut** ; si `VIBECODEWEB_HOST` est `0.0.0.0`/`::`, warning explicite au démarrage. **Le port 8787 n'est jamais ouvert sur Internet.**
 - **Reverse proxy TLS obligatoire** devant (Caddy TLS auto, ou nginx + certbot sur 443), buffering off pour les routes SSE. Pare-feu `ufw` : uniquement 22/tcp et 443/tcp. Egress 443 sortant vers `api.mistral.ai` nécessaire pour les agents managés.
 - Alternative sans aucun port ouvert : tunnel SSH (`ssh -N -L 8787:127.0.0.1:8787 vps`) ou VPN/WireGuard.
