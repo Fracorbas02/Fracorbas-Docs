@@ -1,0 +1,20 @@
+---
+sidebar_label: Installation
+title: Installation
+sidebar_position: 8
+description: Méthodes d'installation de Skiron — plusieurs variantes seront documentées ici prochainement (installation manuelle Node, service systemd, déploiement VPS défensif).
+tags: [skiron, installation]
+last_update:
+  date: 2026-12-12
+  author: bastien
+---
+
+# Installation
+
+Cette page accueillera les différentes méthodes d'installation de Skiron (installation manuelle avec Node >= 20, mise en service systemd, déploiement défensif sur VPS avec reverse proxy TLS) — elles sont en cours de préparation et seront détaillées ici.
+
+En attendant, le dépôt reste la source de vérité :
+
+- [github.com/Fracorbas02/Skiron](https://github.com/Fracorbas02/Skiron) — README (prérequis, lancement rapide `node server.js`)
+- `docs/DEPLOY.md` dans le dépôt — guide de déploiement défensif sur VPS (utilisateur dédié, service systemd durci, Caddy/nginx TLS, pare-feu, rotation des secrets)
+- `CONTRACT.md` dans le dépôt — contrat complet (routes HTTP §4, sécurité §5, variables d'environnement §7)
