@@ -1,0 +1,8 @@
+{
+  "label": "SIP",
+  "position": 0,
+  "link": {
+    "type": "generated-index",
+    "description": "Le protocole SIP, la sécurisation de la VoIP et le diagnostic des problèmes liés au SIP ALG et au NAT"
+  }
+}
