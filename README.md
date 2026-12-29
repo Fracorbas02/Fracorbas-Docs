@@ -28,3 +28,16 @@ npm start
 ```
 
 Votre navigateur internet devrait automatiquement vous ouvrir une fenêtre. Si ce n'est pas le cas, rendez-vous sur cette URL : `http://localhost:3000/`
+
+## Source unique et synchronisation
+
+Les dossiers `docs/` et `blog/` de ce dépôt sont la source unique de la documentation reprise par le portfolio et Gopher. Pour régénérer ces deux miroirs, placez `Fracorbas-Docs`, `portfolio` et `gopher` dans le même dossier parent, puis lancez :
+
+```bash
+npm ci
+npm run sync:documentation
+```
+
+La commande compile le site publié, régénère `portfolio/src/JSON/docs.json` et `articles.json` avec les parseurs du portfolio, puis régénère `gopher/docs/`, `gopher/blog/` et le menu racine. Les contenus marqués `draft: true` sont exclus. Elle ne committe et ne pousse rien : relisez les diffs des trois dépôts avant publication.
+
+Les fichiers générés dans les deux autres dépôts ne doivent pas être édités à la main. Après une modification de leur structure ou de leur format, adaptez d'abord les parseurs ou le générateur concerné, puis relancez cette commande.

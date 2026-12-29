@@ -69,6 +69,7 @@ const config = {
           showLastUpdateAuthor: true,
           feedOptions: {
             type: ['rss', 'atom'],
+            limit: false,
             xslt: true,
           },
           // Please change this to your repo.
